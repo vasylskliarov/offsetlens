@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Add a native Windows x64 ZIP with PowerShell instructions.
+- Exercise the interactive Windows terminal through ConPTY and test the real Kafka scenario on Windows.
+- Verify extracted packages, license notices and public release downloads on all three platforms.
+
 ## 0.1.0
 
 - Replay a synthetic single-partition backlog and recovery in a terminal or text report.

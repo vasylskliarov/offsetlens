@@ -4,37 +4,47 @@ permissions:
   contents: read
 
 jobs:
-  linux:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+  download:
+    name: Verify / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            asset: x86_64-pc-windows-msvc.zip
+          - os: ubuntu-24.04
+            asset: x86_64-unknown-linux-gnu.tar.gz
+          - os: macos-15
+            asset: aarch64-apple-darwin.tar.gz
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          ref: v0.1.0
-      - name: Download release assets
+          ref: v0.1.1
+      - name: Download the public release without credentials
+        shell: bash
         env:
-          PRIVATE: ${{ github.event.repository.private }}
-          GH_TOKEN: ${{ github.token }}
+          ASSET: offsetlens-v0.1.1-${{ matrix.asset }}
         run: |
-          mkdir "$RUNNER_TEMP/download"
-          if [ "$PRIVATE" = true ]; then
-            gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/download" \
-              --pattern SHA256SUMS --pattern '*x86_64-unknown-linux-gnu.tar.gz'
-          else
-            cd "$RUNNER_TEMP/download"
-            for asset in SHA256SUMS offsetlens-v0.1.0-x86_64-unknown-linux-gnu.tar.gz; do
-              curl -fsSLO "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.0/$asset"
-            done
-          fi
-      - name: Verify and run the downloaded binary outside the checkout
+          mkdir target
+          for name in SHA256SUMS "$ASSET"; do
+            curl -q -fsSL --retry 3 -o "target/$name" \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.1/$name"
+          done
+      - name: Check the Windows quick start in PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: target
         run: |
-          cd "$RUNNER_TEMP/download"
-          uname -sm
-          grep 'x86_64-unknown-linux-gnu.tar.gz$' SHA256SUMS | sha256sum -c -
-          tar -xzf offsetlens-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-          cd offsetlens-v0.1.0-x86_64-unknown-linux-gnu
-          ./offsetlens --version
-          ./offsetlens demo --text | grep -F 'orders/7 accounts for 100%'
-          python3 "$GITHUB_WORKSPACE/scripts/terminal_test.py" ./offsetlens
-          python3 "$GITHUB_WORKSPACE/scripts/kafka_test.py" ./offsetlens
+          [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+          $zip = 'offsetlens-v0.1.1-x86_64-pc-windows-msvc.zip'
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ("$hash  $zip" -notin (Get-Content .\SHA256SUMS)) { throw 'Checksum mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP\offsetlens-v0.1.1"
+          Set-Location "$env:RUNNER_TEMP\offsetlens-v0.1.1"
+          .\offsetlens.exe demo --text
+      - uses: ./.github/actions/test-archive
+        with:
+          options: --verify --kafka

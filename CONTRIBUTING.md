@@ -12,4 +12,11 @@ cargo build --release --locked
 python3 scripts/terminal_test.py target/release/offsetlens
 ```
 
+The terminal test above uses a Unix PTY. On Windows x64, use CPython 3.12 and the ConPTY test instead.
+
+```powershell
+python -m pip install --only-binary=:all: --require-hashes -r scripts/windows-test.txt
+python scripts/windows_terminal.py .\target\release\offsetlens.exe
+```
+
 For changes to sampling or measurement, [run the disposable broker](docs/reproduce.md) and include the comparison results. Keep all producers and consumers in the fixture. Include a regression test and explain changes to public output or dependencies.

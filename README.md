@@ -2,35 +2,51 @@
 
 Find which partitions are driving Kafka consumer lag. In the 23-second demo, the group falls behind by 320 offsets/s. All of that growth comes from `orders/7`. Its commit offset stays flat while its log end advances, then commits catch up.
 
-[Download v0.1.0](https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.0) and run `./offsetlens demo`. The replay works offline without Rust, Docker, a Kafka broker or a login.
+[Download v0.1.1](https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.1) and run `.\offsetlens.exe demo` in PowerShell or `./offsetlens demo` on macOS and Linux. The replay works offline without Rust, Docker, a Kafka broker or a login.
 
 ![Terminal replay showing orders/7 rising to the top of the table and draining](docs/demo.gif)
 
 ## Try it in 60 seconds
 
-Open Terminal (Spotlight → Terminal on macOS, Ctrl+Alt+T on Ubuntu). Run `uname -sm` to find your operating system and CPU. In the release's **Assets** section, save the matching archive and `SHA256SUMS` to Downloads. Keep the original filenames. The checksum command should say `OK`. Stop if it fails.
+In the release's **Assets** section, save the matching archive and `SHA256SUMS` to Downloads. Keep the original filenames. Stop if the checksum fails.
+
+### Windows x64 · PowerShell
+
+Open Windows Terminal with a PowerShell tab. Run `[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture` and look for `X64`. Download **offsetlens-v0.1.1-x86_64-pc-windows-msvc.zip**. The executable runs natively, without WSL or a Rust installation.
+
+```powershell
+Set-Location "$HOME\Downloads"
+$zip = 'offsetlens-v0.1.1-x86_64-pc-windows-msvc.zip'
+$hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+if ("$hash  $zip" -notin (Get-Content .\SHA256SUMS)) { throw 'Checksum mismatch' }
+Expand-Archive -LiteralPath $zip -DestinationPath .\offsetlens-v0.1.1
+Set-Location .\offsetlens-v0.1.1
+.\offsetlens.exe demo
+```
+
+Press **q** to quit. Run `.\offsetlens.exe demo --text` to print the incident without opening the interactive display. The executable is unsigned. If your machine blocks it, follow your organization's software policy or [build from source](#build-from-source).
 
 ### macOS on Apple silicon · Darwin arm64
 
-Download **offsetlens-v0.1.0-aarch64-apple-darwin.tar.gz**. This build is not notarized. If macOS blocks it, see [Troubleshooting](#troubleshooting).
+Open Terminal with Spotlight. Check `uname -sm` for `Darwin arm64`. Download **offsetlens-v0.1.1-aarch64-apple-darwin.tar.gz**. This build is not notarized. If macOS blocks it, see [Troubleshooting](#troubleshooting).
 
 ```sh
 cd ~/Downloads
 grep 'aarch64-apple-darwin.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-tar -xzf offsetlens-v0.1.0-aarch64-apple-darwin.tar.gz
-cd offsetlens-v0.1.0-aarch64-apple-darwin
+tar -xzf offsetlens-v0.1.1-aarch64-apple-darwin.tar.gz
+cd offsetlens-v0.1.1-aarch64-apple-darwin
 ./offsetlens demo
 ```
 
 ### Ubuntu 24.04 · Linux x86_64
 
-Download **offsetlens-v0.1.0-x86_64-unknown-linux-gnu.tar.gz**.
+Open Terminal with Ctrl+Alt+T. Check `uname -sm` for `Linux x86_64`. Download **offsetlens-v0.1.1-x86_64-unknown-linux-gnu.tar.gz**.
 
 ```sh
 cd ~/Downloads
 grep 'x86_64-unknown-linux-gnu.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf offsetlens-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-cd offsetlens-v0.1.0-x86_64-unknown-linux-gnu
+tar -xzf offsetlens-v0.1.1-x86_64-unknown-linux-gnu.tar.gz
+cd offsetlens-v0.1.1-x86_64-unknown-linux-gnu
 ./offsetlens demo
 ```
 
@@ -49,6 +65,14 @@ For a plain report, run `./offsetlens demo --text`. It prints baseline, buildup,
 ## Connect to Kafka
 
 Use a **trusted, isolated PLAINTEXT test broker**. This version has no TLS or SASL. Never put credentials in the command. The example assumes `order-worker` has already committed offsets on the local broker. For a self-contained setup, [start a disposable incident](docs/reproduce.md) and use its printed port.
+
+In PowerShell, run the following command from the extracted folder.
+
+```powershell
+.\offsetlens.exe live --brokers 127.0.0.1:9092 --group order-worker --interval-ms 2000 --timeout-ms 5000
+```
+
+In a macOS or Linux terminal, use either form.
 
 ```sh
 ./offsetlens live --brokers 127.0.0.1:9092 --group order-worker --interval-ms 2000 --timeout-ms 5000
@@ -75,15 +99,33 @@ The first sample shows `baseline`. A dash means unavailable. A measured zero is 
 
 ## Build from source
 
+### Windows x64
+
+Install the [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**, including the Windows SDK. Install stable Rust using [rustup](https://rustup.rs/) and open a fresh PowerShell window. Cargo is Rust's build and test tool.
+
+```powershell
+cargo --version
+Invoke-WebRequest https://github.com/vasylskliarov/offsetlens/archive/refs/tags/v0.1.1.zip -OutFile source.zip
+Expand-Archive -LiteralPath source.zip -DestinationPath .\source
+Set-Location .\source\offsetlens-0.1.1
+cargo build --release --locked
+.\target\release\offsetlens.exe demo
+cargo test --locked --all-features
+```
+
+Press **q** to leave the demo before running tests.
+
+### macOS and Ubuntu
+
 Install a C toolchain first. On macOS, run `xcode-select --install` if the Command Line Tools are missing. On Ubuntu, run `sudo apt update && sudo apt install build-essential curl`. Install stable Rust with [rustup](https://rustup.rs/). Cargo is the build and test tool that comes with Rust.
 
 ```sh
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
 . "$HOME/.cargo/env"
 cargo --version
-curl -fL https://github.com/vasylskliarov/offsetlens/archive/refs/tags/v0.1.0.tar.gz -o offsetlens-source.tar.gz
+curl -fL https://github.com/vasylskliarov/offsetlens/archive/refs/tags/v0.1.1.tar.gz -o offsetlens-source.tar.gz
 tar -xzf offsetlens-source.tar.gz
-cd offsetlens-0.1.0
+cd offsetlens-0.1.1
 cargo build --release --locked
 ./target/release/offsetlens demo
 cargo test --locked --all-features
@@ -95,6 +137,7 @@ Press **q** to leave the demo before running tests. Cargo downloads the locked d
 
 | Symptom | Check and next step |
 | --- | --- |
+| PowerShell cannot find the executable | Check `Get-ChildItem .\offsetlens.exe` in the extracted folder. Run `.\offsetlens.exe demo` with the leading `.\`. Double-clicking the file may close the window immediately. |
 | Bad CPU type or exec format error | Compare `uname -sm` with `file ./offsetlens`. Pick the matching asset or try a source build on other systems. |
 | File will not run | Run `pwd` and `ls -l ./offsetlens` in the extracted folder. If the execute bit is missing, verify the archive again and run `chmod +x ./offsetlens`. If macOS blocks a download without notarization, build from source. |
 | Resize prompt or clipped names | Enlarge the terminal to at least 80 columns × 22 lines. Use `--text` for full names and raw offsets. |

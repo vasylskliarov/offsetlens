@@ -1,13 +1,20 @@
 # Reproduce one stalled partition
 
-Use a local machine with Python 3.9+, curl, tar, a JDK (17 in CI) and the Rust toolchain described in the [README](../README.md). Run these commands from the source directory.
+Use a local machine with Python 3.9+, curl, tar, a JDK (17 in CI) and the Rust toolchain described in the [README](../README.md). Run commands from the source directory. On Windows, use PowerShell with the JDK's `java` and `javac` on your path.
+
+```powershell
+cargo build --release --locked
+python scripts/kafka_test.py .\target\release\offsetlens.exe --pause
+```
+
+On macOS and Linux use the following commands.
 
 ```sh
 cargo build --release --locked
 python3 scripts/kafka_test.py target/release/offsetlens --pause
 ```
 
-The script verifies the pinned [Apache Kafka 3.9.1 archive](https://archive.apache.org/dist/kafka/3.9.1/) with SHA-512. To reuse an existing download, set `KAFKA_TGZ` to the full path of `kafka_2.13-3.9.1.tgz`. It creates a single KRaft broker with fresh storage on random loopback ports. There is no option to target another cluster.
+On Windows the harness calls the Kafka CLI's Java classes directly. This avoids expanding long classpaths in batch scripts. The script verifies the pinned [Apache Kafka 3.9.1 archive](https://archive.apache.org/dist/kafka/3.9.1/) with SHA-512. To reuse an existing download, set `KAFKA_TGZ` to the full path of `kafka_2.13-3.9.1.tgz`. It creates a single KRaft broker with fresh storage on random loopback ports. There is no option to target another cluster.
 
 1. The separate Java test fixture creates eight partitions, assigns a consumer and commits zero. It pauses partition 7, produces 100 records there and ten on each other partition. It processes and commits the other 70.
 2. OffsetLens sees 100% of measured positive growth on `orders/7`. With writes frozen, the script compares every committed offset, log end and lag across three snapshots with `kafka-consumer-groups.sh --describe` before and after. Partition 7 should read `0 / 100 / 100`. Each other partition should read `10 / 10 / 0`. The fixture uses direct assignment, so the CLI can report no active members.

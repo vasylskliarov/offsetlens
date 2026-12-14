@@ -35,7 +35,6 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+crt-static
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
-      - run: python3 scripts/package.py
       - uses: ./.github/actions/test-archive
         with:
           options: ${{ runner.os == 'Windows' && '--kafka' || '' }}
