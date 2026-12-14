@@ -4,7 +4,7 @@
 
 In this 23-second replay, the committed offset on `orders/7` stops moving while the log end advances by **320 offsets/s**. That one partition accounts for **100% of the group's lag growth**. Watch it catch up when commits resume.
 
-[Try it in 60 seconds](#try-it-in-60-seconds) · [Read the numbers](#how-to-read-kafka-consumer-lag-by-partition) · [Connect to Kafka](#connect-to-kafka) · [Download v0.1.1](https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.1)
+[Interactive demo](https://vasylskliarov.github.io/offsetlens/#demo) · [Try it in 60 seconds](#try-it-in-60-seconds) · [Read the numbers](#how-to-read-kafka-consumer-lag-by-partition) · [Connect to Kafka](#connect-to-kafka) · [Download v0.1.1](https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.1)
 
 ![OffsetLens terminal replay showing lag growing on orders/7 while seven other partitions hold steady, then draining](docs/demo.gif)
 

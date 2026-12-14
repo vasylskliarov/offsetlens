@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OffsetLens — Kafka consumer lag monitor by partition</title>
+  <meta name="description" content="Find the Kafka partition falling behind in your terminal. Compare lag growth and commit rates, try an offline demo, and download the free CLI for Windows, macOS or Linux.">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="canonical" href="https://vasylskliarov.github.io/offsetlens/">
+  <link rel="icon" type="image/svg+xml" href="./site/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="./site/inter.woff2" crossorigin>
+  <link rel="stylesheet" href="./site/style.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OffsetLens">
+  <meta property="og:url" content="https://vasylskliarov.github.io/offsetlens/">
+  <meta property="og:title" content="OffsetLens — Kafka consumer lag monitor by partition">
+  <meta property="og:description" content="Find the Kafka partition falling behind in your terminal. Compare lag growth and commit rates, try an offline demo, and download the free CLI for Windows, macOS or Linux.">
+  <meta property="og:image" content="https://vasylskliarov.github.io/offsetlens/site/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="OffsetLens highlights one growing partition in a stack of eight.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "OffsetLens",
+  "description": "Find the Kafka partition falling behind in your terminal. Compare lag growth and commit rates, try an offline demo, and download the free CLI for Windows, macOS or Linux.",
+  "operatingSystem": "Windows, macOS, Linux",
+  "url": "https://vasylskliarov.github.io/offsetlens/",
+  "applicationCategory": "DeveloperApplication",
+  "softwareVersion": "0.1.1",
+  "downloadUrl": "https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.1",
+  "license": "https://github.com/vasylskliarov/offsetlens/blob/main/LICENSE",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="module" src="./site/replay.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="./site/logo.svg" width="37" height="28" alt="">OffsetLens</a>
+      <nav aria-label="Main">
+        <a href="./#demo">Demo</a>
+        <a href="./#download">Download</a>
+        <a href="./#guides">Guides</a>
+        <a href="https://github.com/vasylskliarov/offsetlens#readme" class="docs">Docs <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </nav>
+      <a class="button github" href="https://github.com/vasylskliarov/offsetlens"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.1 6.5 7 1-5 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5-5 7-1z"/></svg> Star on GitHub</a>
+      <details class="mobile-nav">
+        <summary aria-label="Navigation"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></summary>
+        <nav aria-label="Mobile">
+          <a href="./#demo">Demo</a>
+          <a href="./#download">Download</a>
+          <a href="./#guides">Guides</a>
+          <a href="https://github.com/vasylskliarov/offsetlens#readme" class="docs">Docs <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        </nav>
+      </details>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero wrap">
+      <div class="intro">
+        <a class="eyebrow" href="https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.1"><i></i> Open source <span>/</span> v0.1.1 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <h1>Kafka lag,<br>by partition<span>.</span></h1>
+        <p>Spot the partition falling behind, even when total lag drops. A read-only Kafka consumer lag monitor for your terminal.</p>
+        <div class="actions">
+          <a class="button primary" href="#download"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download</a>
+          <a class="button watch" href="./demo.gif"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg> Watch demo <small>23s</small></a>
+        </div>
+        <div class="platforms">Windows <b>·</b> macOS <b>·</b> Linux</div>
+      </div>
+      <div class="diagram">
+        <div class="grid"></div><span class="cross"></span><span class="cross"></span>
+        <img src="./site/stack.webp" width="1460" height="1460" fetchpriority="high" alt="Eight stacked partitions with one highlighted in orange.">
+        <a class="callout" href="#demo" aria-label="Show orders/7 at 40 seconds in the interactive demo">
+          <span>orders/7</span><strong>+320 <small>offsets/s</small></strong>
+        </a>
+        <span class="pointer" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100H36L83 0H100" vector-effect="non-scaling-stroke"/></svg></span>
+      </div>
+    </section>
+
+    <section class="wrap" id="demo" aria-label="Interactive replay of the offline demo">
+      <div class="console">
+        <div class="toolbar">
+          <h2><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 5 7 7-7 7m9 0h7"/></svg>offsetlens demo</h2>
+          <span class="offline"><i></i> Offline replay</span>
+          <div class="controls" hidden>
+            <button aria-label="Previous sample" id="prev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 5-10 7 10 7z" fill="currentColor"/><path d="M5 5v14"/></svg></button>
+            <button aria-label="Play replay" id="play"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+            <button aria-label="Next sample" id="next"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 5 10 7-10 7z" fill="currentColor"/><path d="M19 5v14"/></svg></button>
+          </div>
+        </div>
+        <div class="data">
+          <div class="rows">
+            <div class="label">Group <span>order-worker</span></div>
+            <table>
+              <thead><tr><th>Partition</th><th>Lag</th><th>Δlag/s</th><th>Share</th></tr></thead>
+              <tbody>
+                <tr class="active"><th>orders/7</th><td>6,600</td><td>+320</td><td>100%</td></tr>
+                <tr><th>orders/0–6</th><td>200 each</td><td>0</td><td>0%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart">
+            <div class="label">Lag <span>orders/7</span><span id="lag">6,600 offsets</span></div>
+            <svg id="plot" role="img" aria-label="Lag on orders/7 peaks at 19,400 offsets and returns to 200." viewBox="0 0 420 112" preserveAspectRatio="none">
+              <defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#ff5b21" stop-opacity=".42"/><stop offset="1" stop-color="#ff5b21" stop-opacity=".04"/></linearGradient></defs>
+              <path class="guide" d="M0 10H420M0 58H420M0 106H420"/>
+              <path class="curve" d="M0 106H52.5L210 10L393.75 97.5L420 106"/>
+              <path id="area" d="M0 106H52.5L105 74V106Z" fill="url(#fill)"/>
+              <path id="line" d="M0 106H52.5L105 74"/>
+              <circle cx="105" cy="74" r="4"/>
+            </svg>
+          </div>
+        </div>
+        <div class="timeline">
+          <output for="tick">40s</output>
+          <input type="range" id="tick" min="0" max="16" value="4" aria-label="Replay time" aria-valuetext="40 seconds" disabled>
+          <span>160s</span>
+        </div>
+      </div>
+      <div class="caption"><p id="insight">One partition accounts for all the growth. The other seven hold steady.</p><a href="./kafka-consumer-lag-by-partition/">Read the numbers <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+    </section>
+
+    <section class="section wrap" id="download">
+      <div>
+        <div class="kicker">Download / v0.1.1</div>
+        <h2>Try it offline<span>.</span></h2>
+        <p>Pick a build, verify its <a href="https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/SHA256SUMS">SHA-256 checksum</a> and unpack it. Run <code>./offsetlens demo</code> or <code>.&#92;offsetlens.exe demo</code> in PowerShell. No broker or account required.</p>
+        <a class="text-link" href="https://github.com/vasylskliarov/offsetlens#try-it-in-60-seconds">Installation instructions <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <div class="links">
+        <a href="https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/offsetlens-v0.1.1-x86_64-pc-windows-msvc.zip"><b>Windows</b><span>x64</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+        <a href="https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/offsetlens-v0.1.1-aarch64-apple-darwin.tar.gz"><b>macOS</b><span>Apple silicon</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+        <a href="https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/offsetlens-v0.1.1-x86_64-unknown-linux-gnu.tar.gz"><b>Linux</b><span>Ubuntu 24.04 · x86_64</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+        <a href="https://github.com/vasylskliarov/offsetlens#build-from-source"><b>Source</b><span>Rust · Apache 2.0</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+    </section>
+
+    <section class="section wrap" id="guides">
+      <div>
+        <div class="kicker">Field guides</div>
+        <h2>Read the lag<span>.</span></h2>
+        <p>Compare committed offsets with log ends. Live mode works with trusted, isolated PLAINTEXT test brokers. This release has no TLS or SASL support.</p>
+        <a class="text-link" href="https://github.com/vasylskliarov/offsetlens#connect-to-kafka">Connect to Kafka <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <div class="links">
+        <a href="./kafka-consumer-lag-by-partition/"><b>Why one Kafka partition falls behind as group lag drops</b><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="./kafka-consumer-groups-describe/"><b>How to read kafka-consumer-groups <span class="flag">--describe</span></b><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      </div>
+    </section>
+    <dialog aria-label="23-second terminal recording">
+      <div><strong>Terminal recording</strong><a href="./demo.gif" target="_blank" rel="noopener">Full size <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button aria-label="Close recording"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+      <img width="975" height="522" alt="In the terminal, orders/7 climbs to the top as its lag grows, then drains when commits resume.">
+    </dialog>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="./"><img src="./site/logo.svg" width="29" height="22" alt="">OffsetLens</a>
+    <a href="https://github.com/vasylskliarov/offsetlens/blob/main/LICENSE">Apache 2.0</a>
+    <a href="https://github.com/vasylskliarov/offsetlens/issues">Issues</a>
+    <a href="https://github.com/vasylskliarov/offsetlens">GitHub <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to read kafka-consumer-groups --describe | OffsetLens</title>
+  <meta name="description" content="Check Kafka consumer group lag from the command line. Read CURRENT-OFFSET, LOG-END-OFFSET and LAG, then verify a stalled partition against a local broker.">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="canonical" href="https://vasylskliarov.github.io/offsetlens/kafka-consumer-groups-describe/">
+  <link rel="icon" type="image/svg+xml" href="../site/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="../site/inter.woff2" crossorigin>
+  <link rel="stylesheet" href="../site/style.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="OffsetLens">
+  <meta property="og:url" content="https://vasylskliarov.github.io/offsetlens/kafka-consumer-groups-describe/">
+  <meta property="og:title" content="How to read kafka-consumer-groups --describe | OffsetLens">
+  <meta property="og:description" content="Check Kafka consumer group lag from the command line. Read CURRENT-OFFSET, LOG-END-OFFSET and LAG, then verify a stalled partition against a local broker.">
+  <meta property="og:image" content="https://vasylskliarov.github.io/offsetlens/site/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="OffsetLens highlights one growing partition in a stack of eight.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "How to read kafka-consumer-groups --describe | OffsetLens",
+  "description": "Check Kafka consumer group lag from the command line. Read CURRENT-OFFSET, LOG-END-OFFSET and LAG, then verify a stalled partition against a local broker.",
+  "url": "https://vasylskliarov.github.io/offsetlens/kafka-consumer-groups-describe/",
+  "mainEntityOfPage": "https://vasylskliarov.github.io/offsetlens/kafka-consumer-groups-describe/",
+  "author": {
+    "@type": "Organization",
+    "name": "OffsetLens",
+    "url": "https://github.com/vasylskliarov/offsetlens"
+  }
+}
+  </script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../"><img src="../site/logo.svg" width="37" height="28" alt="">OffsetLens</a>
+      <nav aria-label="Main">
+        <a href="../#demo">Demo</a>
+        <a href="../#download">Download</a>
+        <a href="../#guides">Guides</a>
+        <a href="https://github.com/vasylskliarov/offsetlens#readme" class="docs">Docs <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </nav>
+      <a class="button github" href="https://github.com/vasylskliarov/offsetlens"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.1 6.5 7 1-5 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5-5 7-1z"/></svg> Star on GitHub</a>
+      <details class="mobile-nav">
+        <summary aria-label="Navigation"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></summary>
+        <nav aria-label="Mobile">
+          <a href="../#demo">Demo</a>
+          <a href="../#download">Download</a>
+          <a href="../#guides">Guides</a>
+          <a href="https://github.com/vasylskliarov/offsetlens#readme" class="docs">Docs <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        </nav>
+      </details>
+    </div>
+  </header>
+  <main id="main" class="article wrap">
+    <a href="../#guides" class="back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M11 5l-7 7 7 7"/></svg> All guides</a>
+    <article>
+      <div class="kicker">Apache Kafka CLI</div>
+      <h1>How to read kafka-consumer-groups <span class="flag">--describe</span></h1>
+      <p>To check consumer lag, find the row for your topic and partition. The gap between the group's committed offset and the end of that partition's log is its lag. A second reading tells you which way the gap is moving.</p>
+
+      <h2>Describe one group</h2>
+      <p>From the Kafka 3.9.1 directory on macOS or Linux, run the following command against an isolated local test broker. Replace the port if needed. The example assumes the <code>order-worker</code> group has committed offsets.</p>
+      <pre><code>bin/kafka-consumer-groups.sh \
+  --bootstrap-server 127.0.0.1:9092 \
+  --describe --group order-worker</code></pre>
+      <p>Here are two rows from the <a href="https://github.com/vasylskliarov/offsetlens/blob/main/docs/reproduce.md">reproducible test incident</a>, with only the offset columns shown for topic <code>orders</code>.</p>
+      <table aria-label="Offsets by partition during the paused test">
+        <thead><tr><th>Partition</th><th>Current offset</th><th>Log end</th><th>Lag</th></tr></thead>
+        <tbody>
+          <tr><th>0</th><td>10</td><td>10</td><td>0</td></tr>
+          <tr class="active"><th>7</th><td>0</td><td>100</td><td>100</td></tr>
+        </tbody>
+      </table>
+      <p><strong>CURRENT-OFFSET</strong> is the next position the group has saved. An explicit zero is a valid position. A missing commit gives you no saved position to subtract.</p>
+      <p><strong>LOG-END-OFFSET</strong> is the end position for that partition. Partition 7 has reached 100 and the group has committed zero, so <strong>LAG</strong> is 100 offsets. The other seven partitions have all caught up.</p>
+
+      <h2>Is the backlog still growing?</h2>
+      <p>During the test pause, writes stop. Run the command again and the lag on partition 7 will still be 100. The backlog persists while its growth rate is zero. Resume the fixture to watch lag drain to zero.</p>
+      <p>For a second view, run OffsetLens from its extracted folder against the same test broker. Use the actual port printed by the fixture. Live mode supports trusted, isolated PLAINTEXT test networks only. TLS and SASL are unavailable in this release.</p>
+      <pre><code>./offsetlens live --brokers 127.0.0.1:9092 \
+  --group order-worker --text --samples 3</code></pre>
+      <p>The first sample is a baseline. Check <strong>Δlag/s</strong> in the next two reports. Positive values mean the gap grew, negative values mean it narrowed. When several rows move in different directions, <a href="../kafka-consumer-lag-by-partition/">compare each partition’s share of growth</a>.</p>
+      <p>See <a href="https://kafka.apache.org/39/operations/basic-kafka-operations/">Apache Kafka’s consumer group documentation</a> for the full command output and <a href="https://github.com/vasylskliarov/offsetlens#connect-to-kafka">OffsetLens connection instructions</a> for permissions and timeouts.</p>
+    </article>
+    <a href="../#download" class="button primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download OffsetLens</a>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="../"><img src="../site/logo.svg" width="29" height="22" alt="">OffsetLens</a>
+    <a href="https://github.com/vasylskliarov/offsetlens/blob/main/LICENSE">Apache 2.0</a>
+    <a href="https://github.com/vasylskliarov/offsetlens/issues">Issues</a>
+    <a href="https://github.com/vasylskliarov/offsetlens">GitHub <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </footer>
+</body>
+</html>
