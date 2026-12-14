@@ -1,0 +1,56 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust and Linux x86_64 archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --all-features
+      - run: cargo build --release --locked
+      - name: Test the packaged terminal in a clean directory
+        run: |
+          archive=$(python3 scripts/package.py)
+          dest=$(mktemp -d)
+          tar -xzf "$archive" -C "$dest" --strip-components=1
+          "$dest/offsetlens" demo --text | grep -F 'orders/7 is draining'
+          python3 scripts/terminal_test.py "$dest/offsetlens"
+          sha256sum "$archive"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: linux-x86_64
+          path: target/release/offsetlens-*.tar.gz
+          if-no-files-found: error
+          retention-days: 5
+
+  kafka:
+    name: Kafka 3.9.1 incident and read-only check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --locked
+      - run: python3 scripts/kafka_test.py target/debug/offsetlens
