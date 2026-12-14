@@ -2,8 +2,13 @@
 name = "offsetlens"
 version = "0.1.0"
 edition = "2021"
-description = "Read-only Kafka consumer lag triage: offline incident replay prototype"
+description = "Find which partitions drive Kafka consumer lag in a read-only terminal view"
+license = "Apache-2.0"
+repository = "https://github.com/vasylskliarov/offsetlens"
 
 [dependencies]
-ratatui = "0.29"
+bytes = "1"
 crossterm = "0.28"
+kafka-protocol = { version = "0.18", default-features = false, features = ["client", "broker"] }
+ratatui = "0.29"
+tokio = { version = "1", features = ["rt", "net", "io-util", "time"] }

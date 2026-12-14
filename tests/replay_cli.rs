@@ -1,14 +1,63 @@
-use std::process::Command;
+use std::process::{Command, Output};
+
+fn run(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_offsetlens"))
+        .args(args)
+        .output()
+        .unwrap()
+}
 
 #[test]
-fn text_demo_points_to_the_particular_partition() {
-    let output = Command::new(env!("CARGO_BIN_EXE_offsetlens"))
-        .args(["demo", "--text"])
-        .output()
-        .unwrap();
+fn redirected_demo_explains_incident_and_recovery() {
+    let output = run(&["demo", "--text"]);
     assert!(output.status.success());
-    let stdout = String::from_utf8(output.stdout).unwrap();
-    assert!(stdout.contains("orders/7 accounts for 100% of growth"));
-    assert!(stdout.contains("commits +0/s"));
-    assert!(stdout.contains("OFFLINE REPLAY"));
+    assert_eq!(output.stdout, run(&["demo"]).stdout);
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(text.matches("OFFLINE REPLAY").count(), 4);
+    assert!(text.contains("orders/7 accounts for 100% of measured positive growth"));
+    assert!(text.contains("commits +0.0/s. Cause unknown."));
+    assert!(text.contains("orders/7 is draining"));
+    assert!(text.contains("t=160.000s | lag 1600 offsets"));
+    assert!(!text.contains('\x1b'));
+}
+
+#[test]
+fn help_and_version_are_available_offline() {
+    for args in [vec![], vec!["--help"], vec!["live", "--help"]] {
+        let out = run(&args);
+        assert!(out.status.success());
+        assert!(String::from_utf8(out.stdout)
+            .unwrap()
+            .contains("--timeout-ms"));
+    }
+    assert_eq!(run(&["--version"]).stdout, b"offsetlens 0.1.0\n");
+}
+
+#[test]
+fn invalid_arguments_fail_without_echoing_input() {
+    for args in [
+        vec!["demo", "--samples", "1"],
+        vec!["demo", "extra"],
+        vec!["live"],
+        vec!["live", "--group", "g"],
+        vec!["live", "--brokers", "localhost:9092"],
+        vec!["live", "--group", "g", "--group", "h"],
+        vec!["live", "--timeout-ms", "0"],
+        vec!["live", "--samples", "0"],
+        vec!["live", "--interval-ms", "100ms"],
+        vec![
+            "live",
+            "--group",
+            "g",
+            "--brokers",
+            "user:private-value@localhost:9092",
+        ],
+        vec!["live", "--group", "g", "--brokers", "localhost:65536"],
+    ] {
+        let out = run(&args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert!(err.contains("--help") && !err.contains("private-value"));
+        assert!(out.stdout.is_empty());
+    }
 }

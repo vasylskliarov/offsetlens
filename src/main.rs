@@ -1,249 +1,226 @@
-use crossterm::event::{self, Event, KeyCode, KeyEventKind};
-use offsetlens::{concentrated, lag, replay, replay_rates, LAST_TICK, PARTITIONS};
-use ratatui::{
-    layout::{Constraint, Layout},
-    style::{Color, Modifier, Style},
-    widgets::{Block, Borders, Paragraph, Row, Sparkline, Table},
-    Frame,
-};
+mod kafka;
+mod ui;
+
+use kafka::Config;
+use offsetlens::{demo, Report, Snapshot};
 use std::{
-    error::Error,
-    io,
+    io::{self, IsTerminal, Write},
+    process::ExitCode,
+    sync::mpsc::{self, Receiver},
     time::{Duration, Instant},
 };
 
-fn rows(tick: u64) -> Vec<(u8, Option<offsetlens::Rates>)> {
-    let mut data = PARTITIONS.map(|p| (p, replay_rates(p, tick))).to_vec();
-    data.sort_by(|a, b| {
-        b.1.map_or(f64::NEG_INFINITY, |r| r.growth)
-            .total_cmp(&a.1.map_or(f64::NEG_INFINITY, |r| r.growth))
-            .then_with(|| a.0.cmp(&b.0))
+const HELP: &str = "\
+OffsetLens • Find where Kafka consumer lag is growing
+
+  offsetlens demo [--text]
+  offsetlens live --brokers HOST:PORT[,HOST:PORT] --group ID
+                  [--interval-ms N] [--timeout-ms N] [--text [--samples N]]
+  offsetlens --help | --version
+
+demo     Replay a synthetic incident offline. No Kafka or login required.
+live     Inspect one group over PLAINTEXT. Only metadata and offsets.
+         Use a trusted test network. No credentials, TLS or SASL.
+         --interval-ms  delay after a sample (default 2000, range 100..3600000)
+         --timeout-ms   whole snapshot budget (default 5000, range 100..120000)
+--text   Print a finite report (automatic if input or output is redirected).
+         --samples      live text snapshots (default 2, range 1..10000)
+Keys     ↑/↓ select, Space pause/resume, q quit. Demo: ←/→ step, r restart.
+Exit     0 success, 1 runtime or broker error, 2 invalid arguments.";
+
+enum Mode {
+    Help,
+    Version,
+    Demo,
+    Live(Config),
+}
+struct Options {
+    mode: Mode,
+    text: bool,
+    samples: usize,
+}
+
+fn endpoint(value: &str) -> bool {
+    let Some((host, port)) = value.rsplit_once(':') else {
+        return false;
+    };
+    let ipv6 = host
+        .strip_prefix('[')
+        .and_then(|v| v.strip_suffix(']'))
+        .is_some_and(|v| v.parse::<std::net::Ipv6Addr>().is_ok());
+    (ipv6
+        || (!host.is_empty()
+            && host
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b))))
+        && port.parse::<u16>().is_ok_and(|n| n > 0)
+}
+
+fn parse(args: Vec<String>, redirected: bool) -> Result<Options, &'static str> {
+    let mut args = args.iter().map(String::as_str);
+    let command = args.next();
+    let mut text = redirected;
+    let mut seen = std::collections::HashSet::new();
+    let (mut group, mut brokers) = ("", "");
+    let (mut interval, mut timeout, mut samples) = (2000, 5000, 2);
+    while let Some(flag) = args.next() {
+        if !seen.insert(flag) {
+            return Err("duplicate option");
+        }
+        if flag == "--help" || flag == "-h" {
+            return parse(vec![], true);
+        }
+        if flag == "--text" {
+            text = true;
+            continue;
+        }
+        if command != Some("live") {
+            return Err("unsupported argument");
+        }
+        let value = args
+            .next()
+            .filter(|s| !s.starts_with("--"))
+            .ok_or("missing option value")?;
+        match flag {
+            "--group" => group = value,
+            "--brokers" => brokers = value,
+            "--interval-ms" => {
+                interval = value
+                    .parse()
+                    .ok()
+                    .filter(|n| (100..=3600000).contains(n))
+                    .ok_or("--interval-ms must be 100..3600000")?
+            }
+            "--timeout-ms" => {
+                timeout = value
+                    .parse()
+                    .ok()
+                    .filter(|n| (100..=120000).contains(n))
+                    .ok_or("--timeout-ms must be 100..120000")?
+            }
+            "--samples" => {
+                samples = value
+                    .parse()
+                    .ok()
+                    .filter(|n| (1..=10000).contains(n))
+                    .ok_or("--samples must be 1..10000")?
+            }
+            _ => return Err("unknown option"),
+        }
+    }
+    let mode = match command {
+        None | Some("--help" | "-h") => Mode::Help,
+        Some("--version" | "-V") => Mode::Version,
+        Some("demo") => Mode::Demo,
+        Some("live") => {
+            if group.is_empty()
+                || group.len() > 255
+                || !group
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+            {
+                return Err(
+                    "provide one --group ID (1..255 letters, digits, dots, dashes or underscores)",
+                );
+            }
+            if !brokers.split(',').all(endpoint) {
+                return Err("provide --brokers host:port[,host:port] without credentials");
+            }
+            if !text && seen.contains("--samples") {
+                return Err("--samples requires --text");
+            }
+            Mode::Live(Config {
+                brokers: brokers.into(),
+                group: group.into(),
+                interval: Duration::from_millis(interval),
+                timeout: Duration::from_millis(timeout),
+            })
+        }
+        _ => return Err("unknown command"),
+    };
+    Ok(Options {
+        mode,
+        text,
+        samples,
+    })
+}
+
+type Updates = Receiver<(Duration, Result<Snapshot, String>)>;
+
+fn observe(config: Config) -> Result<Updates, String> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    let (tx, rx) = mpsc::sync_channel(0);
+    std::thread::spawn(move || {
+        let start = Instant::now();
+        loop {
+            let snapshot = runtime.block_on(config.snapshot());
+            if tx.send((start.elapsed(), snapshot)).is_err() {
+                break;
+            }
+            std::thread::sleep(config.interval);
+        }
     });
-    data
+    Ok(rx)
 }
 
-fn evidence(tick: u64) -> String {
-    let rates = PARTITIONS.map(|p| replay_rates(p, tick));
-    if let Some((i, share)) = concentrated(&rates) {
-        let rate = rates[i].unwrap();
-        format!("orders/{} accounts for {:.0}% of growth. Log end +{:.0}/s, commits +{:.0}/s. Check consumer logs and commit errors.", PARTITIONS[i], share*100.0, rate.input,rate.commit)
-    } else if tick == 0 {
-        "Collecting a baseline. No rates from one sample.".into()
-    } else if rates.iter().flatten().any(|r| r.growth < 0.0) {
-        "Backlog is draining in the latest sample. Continue to watch commits.".into()
-    } else {
-        "No sustained conclusion from a single interval. No concentrated growth observed.".into()
+fn run(opts: Options) -> Result<(), String> {
+    let mut report = Report::default();
+    let (group, updates) = match opts.mode {
+        Mode::Help => return print_text(HELP),
+        Mode::Version => return print_text(concat!("offsetlens ", env!("CARGO_PKG_VERSION"))),
+        Mode::Demo => (demo::GROUP.to_owned(), None),
+        Mode::Live(config) => (config.group.clone(), Some(observe(config)?)),
+    };
+    if !opts.text {
+        return ui::interactive(&group, updates);
     }
-}
-
-fn draw(frame: &mut Frame<'_>, tick: u64, paused: bool, selected: u8) {
-    let chunks = Layout::vertical([
-        Constraint::Length(3),
-        Constraint::Length(8),
-        Constraint::Length(4),
-        Constraint::Min(3),
-        Constraint::Length(1),
-    ])
-    .split(frame.area());
-    let data = rows(tick);
-    let total: u64 = PARTITIONS
-        .iter()
-        .filter_map(|p| lag(replay(*p, tick)))
-        .sum();
-    let top = format!(
-        "order-worker  |  t={:03}s  |  lag {total} offsets  |  {}",
-        tick * 10,
-        if paused {
-            "PAUSED"
-        } else if tick == LAST_TICK {
-            "END"
-        } else {
-            "PLAYING"
-        }
-    );
-    frame.render_widget(
-        Paragraph::new(top).block(Block::bordered().title(" OffsetLens / OFFLINE REPLAY ")),
-        chunks[0],
-    );
-    let table = Table::new(
-        data.iter().map(|(p, rate)| {
-            let (delta, input, commit) =
-                rate.map_or(("—".into(), "—".into(), "—".into()), |v| {
-                    (
-                        format!("{:+.0}", v.growth),
-                        format!("{:.0}", v.input),
-                        format!("{:.0}", v.commit),
-                    )
-                });
-            let mark = if *p == selected { ">" } else { " " };
-            let row = Row::new([
-                format!("{mark} orders/{p}"),
-                lag(replay(*p, tick)).map_or("—".into(), |v| v.to_string()),
-                delta,
-                input,
-                commit,
-            ]);
-            if *p == selected {
-                row.style(Style::new().fg(Color::Black).bg(Color::Cyan))
-            } else {
-                row
-            }
-        }),
-        [
-            Constraint::Percentage(27),
-            Constraint::Percentage(16),
-            Constraint::Percentage(17),
-            Constraint::Percentage(20),
-            Constraint::Percentage(20),
-        ],
-    )
-    .header(
-        Row::new(["Partition", "Lag", "Δ lag/s", "Log end/s", "Commit/s"])
-            .style(Style::new().add_modifier(Modifier::BOLD)),
-    )
-    .block(Block::bordered().title(" Partitions by lag growth "));
-    frame.render_widget(table, chunks[1]);
-    frame.render_widget(
-        Paragraph::new(evidence(tick))
-            .wrap(ratatui::widgets::Wrap { trim: true })
-            .block(Block::bordered().title(" What the offsets show ")),
-        chunks[2],
-    );
-    let partition = selected;
-    let history = (0..=tick)
-        .filter_map(|t| lag(replay(partition, t)))
-        .collect::<Vec<_>>();
-    frame.render_widget(
-        Sparkline::default()
-            .data(&history)
-            .style(Style::new().fg(Color::Cyan))
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .title(format!(" orders/{partition} lag history ")),
-            ),
-        chunks[3],
-    );
-    frame.render_widget(
-        Paragraph::new("↑/↓ Select  Space Pause  ←/→ Step  r Restart  q Quit"),
-        chunks[4],
-    );
-}
-
-fn text_report() {
-    let tick = 4;
-    println!(
-        "OffsetLens | order-worker | OFFLINE REPLAY | t={}s",
-        tick * 10
-    );
-    for (p, r) in rows(tick) {
-        let s = r.unwrap();
-        println!(
-            "orders/{p:<2}  lag {:>5}  Δ {:>+4.0}/s  log end {:>3.0}/s  commit {:>3.0}/s",
-            lag(replay(p, tick)).unwrap(),
-            s.growth,
-            s.input,
-            s.commit
-        );
-    }
-    println!("{}", evidence(tick));
-}
-
-fn run(mut terminal: ratatui::DefaultTerminal) -> io::Result<()> {
-    let (mut tick, mut paused, mut selected) = (0_u64, false, PARTITIONS[0]);
-    let mut last = Instant::now();
-    loop {
-        if !paused && last.elapsed() >= Duration::from_secs(1) {
-            tick = (tick + 1).min(LAST_TICK);
-            last = Instant::now();
-        }
-        terminal.draw(|frame| draw(frame, tick, paused, selected))?;
-        if event::poll(Duration::from_millis(100))? {
-            if let Event::Key(key) = event::read()? {
-                if key.kind == KeyEventKind::Release {
-                    continue;
-                }
-                match key.code {
-                    KeyCode::Char('q') | KeyCode::Esc => return Ok(()),
-                    KeyCode::Char('c') if key.modifiers.contains(event::KeyModifiers::CONTROL) => {
-                        return Ok(())
+    if let Some(rx) = updates {
+        for _ in 0..opts.samples {
+            let (time, result) = rx.recv().map_err(|_| "sampler stopped")?;
+            match result {
+                Ok(samples) => report.update(time, samples),
+                Err(e) => {
+                    if !report.rows.is_empty() {
+                        report.fail(e.clone());
+                        print_text(&ui::text(&group, &report, "LIVE"))?;
                     }
-                    KeyCode::Char(' ') => {
-                        paused = !paused;
-                        last = Instant::now();
-                    }
-                    KeyCode::Char('r') => {
-                        tick = 0;
-                        paused = false;
-                        last = Instant::now();
-                    }
-                    KeyCode::Up | KeyCode::Down => {
-                        let current = rows(tick);
-                        let index = current
-                            .iter()
-                            .position(|row| row.0 == selected)
-                            .unwrap_or(0);
-                        let next = if key.code == KeyCode::Up {
-                            index.saturating_sub(1)
-                        } else {
-                            (index + 1).min(current.len() - 1)
-                        };
-                        selected = current[next].0;
-                    }
-                    KeyCode::Left => {
-                        paused = true;
-                        tick = tick.saturating_sub(1);
-                    }
-                    KeyCode::Right => {
-                        paused = true;
-                        tick = (tick + 1).min(LAST_TICK);
-                    }
-                    _ => {}
+                    return Err(e);
                 }
             }
+            print_text(&ui::text(&group, &report, "LIVE"))?;
         }
-    }
-}
-
-fn main() -> Result<(), Box<dyn Error>> {
-    let args: Vec<_> = std::env::args().skip(1).collect();
-    if args == ["--help"] || args.is_empty() {
-        println!("Usage: offsetlens demo [--text]");
-    } else if args == ["demo", "--text"] {
-        text_report();
-    } else if args == ["demo"] {
-        let terminal = ratatui::try_init()?;
-        let result = run(terminal);
-        ratatui::restore();
-        result?;
     } else {
-        return Err("Usage: offsetlens demo [--text]".into());
+        for tick in [0, 4, 9, demo::LAST] {
+            print_text(&ui::text(&group, &demo::report(tick), "OFFLINE REPLAY"))?;
+        }
     }
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ratatui::{backend::TestBackend, Terminal};
+fn print_text(s: &str) -> Result<(), String> {
+    writeln!(io::stdout().lock(), "{s}").map_err(|e| e.to_string())
+}
 
-    #[test]
-    fn incident_frame_renders_evidence_and_selected_history() {
-        let mut terminal = Terminal::new(TestBackend::new(108, 25)).unwrap();
-        terminal.draw(|frame| draw(frame, 4, true, 7)).unwrap();
-        let screen = terminal
-            .backend()
-            .buffer()
-            .content
-            .chunks(108)
-            .map(|line| line.iter().map(|cell| cell.symbol()).collect::<String>())
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(
-            screen.contains("orders/7 accounts for 100% of growth"),
-            "{screen}"
-        );
-        assert!(screen.contains("orders/7 lag history"), "{screen}");
-        assert!(screen.contains("PAUSED"), "{screen}");
+fn main() -> ExitCode {
+    let redirected = !io::stdout().is_terminal() || !io::stdin().is_terminal();
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    match parse(args, redirected) {
+        Err(e) => {
+            eprintln!("offsetlens: {e}. Try offsetlens --help.");
+            ExitCode::from(2)
+        }
+        Ok(opts) => match run(opts) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("offsetlens: {e}");
+                ExitCode::FAILURE
+            }
+        },
     }
 }
