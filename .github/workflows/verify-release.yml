@@ -14,11 +14,19 @@ jobs:
           ref: v0.1.0
       - name: Download release assets
         env:
+          PRIVATE: ${{ github.event.repository.private }}
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir "$RUNNER_TEMP/download"
-          gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/download" \
-            --pattern SHA256SUMS --pattern '*x86_64-unknown-linux-gnu.tar.gz'
+          if [ "$PRIVATE" = true ]; then
+            gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/download" \
+              --pattern SHA256SUMS --pattern '*x86_64-unknown-linux-gnu.tar.gz'
+          else
+            cd "$RUNNER_TEMP/download"
+            for asset in SHA256SUMS offsetlens-v0.1.0-x86_64-unknown-linux-gnu.tar.gz; do
+              curl -fsSLO "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.0/$asset"
+            done
+          fi
       - name: Verify and run the downloaded binary outside the checkout
         run: |
           cd "$RUNNER_TEMP/download"

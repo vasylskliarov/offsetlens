@@ -159,6 +159,16 @@ allow.everyone.if.no.acl.found=true
                                stdin=sp.PIPE, stdout=sp.PIPE, text=True)
             try:
                 incident(fixture)
+                # Lose the broker after a successful read. No old rate should survive.
+                with sp.Popen([*live, GROUP, "--samples", "20", "--interval-ms", "500"],
+                              stdout=sp.PIPE, stderr=sp.PIPE, text=True) as watcher:
+                    assert "OffsetLens" in watcher.stdout.readline()
+                    stop(server)
+                    output, error = watcher.communicate(timeout=15)
+                    assert watcher.returncode == 1 and "STALE" in output and error, (output, error)
+                    stale = output.split("STALE", 1)[1]
+                    assert "\tstale\t" in stale and "growth" not in stale, stale
+                    print("Verified stale values after broker shutdown")
             finally:
                 stop(fixture)
         except Exception:
