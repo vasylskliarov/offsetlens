@@ -1,5 +1,7 @@
 # How OffsetLens measures lag
 
+Developed by [**Vasyl Skliarov**](https://github.com/vasylskliarov) · [OffsetLens](https://vasylskliarov.github.io/offsetlens/)
+
 A snapshot maps each topic/partition to a log end, an optional committed offset and a leader epoch. The replay in `src/demo.rs` supplies deterministic ten-second samples. The live worker in `src/main.rs` timestamps completed snapshots with a monotonic clock. Both feed `Report::update` in `src/lib.rs`. The terminal and text presenters in `src/ui.rs` share the same sorted rows, summaries and observations.
 
 ## Read path

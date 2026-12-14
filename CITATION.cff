@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please use this citation if you reference OffsetLens."
+title: "OffsetLens"
+type: software
+authors:
+  - given-names: "Vasyl"
+    family-names: "Skliarov"
+    website: "https://github.com/vasylskliarov"
+repository-code: "https://github.com/vasylskliarov/offsetlens"
+url: "https://vasylskliarov.github.io/offsetlens/"
+license: Apache-2.0

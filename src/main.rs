@@ -169,7 +169,11 @@ fn observe(config: Config) -> Result<Updates, String> {
 fn run(opts: Options) -> Result<(), String> {
     let mut report = Report::default();
     let (group, updates) = match opts.mode {
-        Mode::Help => return print_text(HELP),
+        Mode::Help => {
+            let author = env!("CARGO_PKG_AUTHORS");
+            let site = env!("CARGO_PKG_HOMEPAGE");
+            return print_text(&format!("{HELP}\n\nDeveloped by {author}\n{site}"));
+        }
         Mode::Version => return print_text(concat!("offsetlens ", env!("CARGO_PKG_VERSION"))),
         Mode::Demo => (demo::GROUP.to_owned(), None),
         Mode::Live(config) => (config.group.clone(), Some(observe(config)?)),

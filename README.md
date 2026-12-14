@@ -1,5 +1,7 @@
 # OffsetLens — Kafka consumer lag monitor
 
+Developed by [**Vasyl Skliarov**](https://github.com/vasylskliarov) · [skliarov.dev@gmail.com](mailto:skliarov.dev@gmail.com)
+
 **Is one partition falling behind or is lag growing across the whole consumer group?** OffsetLens is a read-only Rust CLI and terminal UI (TUI) for Apache Kafka. It ranks partitions by how fast their lag is growing.
 
 In this 23-second replay, the committed offset on `orders/7` stops moving while the log end advances by **320 offsets/s**. That one partition accounts for **100% of the group's lag growth**. Watch it catch up when commits resume.

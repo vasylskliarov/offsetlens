@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Credit [Vasyl Skliarov](https://github.com/vasylskliarov) in the CLI help and link to the [interactive demo and Kafka guides](https://vasylskliarov.github.io/offsetlens/).
+
 ## 0.1.1
 
 - Add a native Windows x64 ZIP with PowerShell instructions.

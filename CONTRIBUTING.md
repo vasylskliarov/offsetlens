@@ -20,3 +20,7 @@ python scripts/windows_terminal.py .\target\release\offsetlens.exe
 ```
 
 For changes to sampling or measurement, [run the disposable broker](docs/reproduce.md) and include the comparison results. Keep all producers and consumers in the fixture. Include a regression test and explain changes to public output or dependencies.
+
+## Maintainer
+
+[Vasyl Skliarov](https://github.com/vasylskliarov) develops OffsetLens. For collaboration, email [skliarov.dev@gmail.com](mailto:skliarov.dev@gmail.com). Please use the [private reporting channel](SECURITY.md) for security issues.

@@ -26,9 +26,10 @@ fn help_and_version_are_available_offline() {
     for args in [vec![], vec!["--help"], vec!["live", "--help"]] {
         let out = run(&args);
         assert!(out.status.success());
-        assert!(String::from_utf8(out.stdout)
-            .unwrap()
-            .contains("--timeout-ms"));
+        let help = String::from_utf8(out.stdout).unwrap();
+        assert!(help.contains("--timeout-ms"));
+        assert!(help.contains(concat!("Developed by ", env!("CARGO_PKG_AUTHORS"))));
+        assert!(help.contains(env!("CARGO_PKG_HOMEPAGE")));
     }
     assert_eq!(
         run(&["--version"]).stdout,

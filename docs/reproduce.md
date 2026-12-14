@@ -1,5 +1,7 @@
 # Reproduce one stalled partition
 
+Developed by [**Vasyl Skliarov**](https://github.com/vasylskliarov) · [OffsetLens](https://vasylskliarov.github.io/offsetlens/)
+
 Use a local machine with Python 3.9+, curl, tar, a JDK (17 in CI) and the Rust toolchain described in the [README](../README.md). Run commands from the source directory. On Windows, use PowerShell with the JDK's `java` and `javac` on your path.
 
 ```powershell

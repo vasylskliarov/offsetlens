@@ -146,7 +146,7 @@ p a, article a { text-decoration: underline; text-underline-offset: 3px }
 .links a > span { font-size: 14px; color: var(--body) }
 .links svg { margin-left: 10px; flex-shrink: 0 }
 footer { border-top: 1px solid var(--edge); padding-block: 34px 50px; gap: 26px; font-size: 14px }
-footer .brand { margin-right: auto; font-size: 18px }
+footer .brand { font-size: 18px }
 .article { margin: 60px auto 90px; max-width: 755px }
 .article .back { margin-bottom: 46px }
 .article article { margin-bottom: 38px; overflow-wrap: anywhere }
@@ -159,6 +159,17 @@ footer .brand { margin-right: auto; font-size: 18px }
 .article thead th { color: var(--body); font-weight: 550 }
 .article .active { color: #af330a }
 
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 18px }
+.byline, footer address { font-size: 14px; font-style: normal; color: var(--body); letter-spacing: -.015em }
+.byline { margin-block: 0 28px }
+.byline a, footer address span a { display: inline; color: var(--ink); font-weight: 580; text-decoration: underline; text-decoration-color: #b7b7b3; text-underline-offset: 3px }
+.byline a:hover, footer address a:hover { color: #bb3509; text-decoration-color: currentColor }
+.meta .byline { padding-left: 18px; border-left: 1px solid #cbc9c3; font-size: 13px; margin: 0 }
+footer address { display: grid; gap: 2px; margin-right: auto }
+@media (max-width: 925px) {
+  .meta { align-items: flex-start; flex-direction: column }
+  .meta .byline { padding-left: 0; border-left: none }
+}
 @media (max-width: 1100px) {
   .wrap { width: 90% }
   .actions .button { padding-inline: 20px }
@@ -219,7 +230,7 @@ footer .brand { margin-right: auto; font-size: 18px }
   .links svg { width: 17px; margin-left: 5px }
   .section p { font-size: 16px }
   footer { flex-wrap: wrap; gap: 12px 20px }
-  footer .brand { width: 100% }
+  footer .brand, footer address { width: 100% }
   .article { margin-block: 34px 60px }
   .article .back { margin-bottom: 28px }
   .article h1 { font-size: clamp(35px,9.6vw,48px) }

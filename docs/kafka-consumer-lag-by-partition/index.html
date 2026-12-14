@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kafka consumer lag by partition — when group lag drops | OffsetLens</title>
   <meta name="description" content="Calculate Kafka lag growth from two samples, find a partition falling behind while the group recovers, and tell the size of a backlog from its direction.">
+  <meta name="author" content="Vasyl Skliarov">
+  <link rel="author" href="https://github.com/vasylskliarov">
   <meta name="theme-color" content="#faf9f6">
   <link rel="canonical" href="https://vasylskliarov.github.io/offsetlens/kafka-consumer-lag-by-partition/">
   <link rel="icon" type="image/svg+xml" href="../site/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="../site/inter.woff2" crossorigin>
   <link rel="stylesheet" href="../site/style.css">
   <meta property="og:type" content="article">
+  <meta property="article:author" content="https://github.com/vasylskliarov">
   <meta property="og:site_name" content="OffsetLens">
   <meta property="og:url" content="https://vasylskliarov.github.io/offsetlens/kafka-consumer-lag-by-partition/">
   <meta property="og:title" content="Kafka consumer lag by partition — when group lag drops | OffsetLens">
@@ -18,7 +21,7 @@
   <meta property="og:image" content="https://vasylskliarov.github.io/offsetlens/site/preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="OffsetLens highlights one growing partition in a stack of eight.">
+  <meta property="og:image:alt" content="OffsetLens by Vasyl Skliarov highlights one growing partition in a stack of eight.">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">
 {
@@ -29,9 +32,9 @@
   "url": "https://vasylskliarov.github.io/offsetlens/kafka-consumer-lag-by-partition/",
   "mainEntityOfPage": "https://vasylskliarov.github.io/offsetlens/kafka-consumer-lag-by-partition/",
   "author": {
-    "@type": "Organization",
-    "name": "OffsetLens",
-    "url": "https://github.com/vasylskliarov/offsetlens"
+    "@type": "Person",
+    "name": "Vasyl Skliarov",
+    "url": "https://github.com/vasylskliarov"
   }
 }
   </script>
@@ -64,6 +67,7 @@
     <article>
       <div class="kicker">Kafka consumer lag by partition</div>
       <h1>Group lag is falling. Which partition is still falling behind<span>?</span></h1>
+      <div class="byline">By <a rel="author" href="https://github.com/vasylskliarov">Vasyl Skliarov</a> · OffsetLens developer</div>
       <p>Your dashboard shows the consumer group catching up by 250 offsets per second. That sounds reassuring until you look at each partition. A single partition draining quickly can hide two that are getting worse.</p>
 
       <h2>Take two samples ten seconds apart</h2>
@@ -91,6 +95,10 @@
   </main>
   <footer class="wrap">
     <a class="brand" href="../"><img src="../site/logo.svg" width="29" height="22" alt="">OffsetLens</a>
+    <address>
+      <span>Developed by <a rel="author" href="https://github.com/vasylskliarov">Vasyl Skliarov</a></span>
+      <a href="mailto:skliarov.dev@gmail.com">skliarov.dev@gmail.com</a>
+    </address>
     <a href="https://github.com/vasylskliarov/offsetlens/blob/main/LICENSE">Apache 2.0</a>
     <a href="https://github.com/vasylskliarov/offsetlens/issues">Issues</a>
     <a href="https://github.com/vasylskliarov/offsetlens">GitHub <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
