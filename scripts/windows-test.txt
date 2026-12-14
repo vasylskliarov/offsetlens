@@ -1,0 +1,2 @@
+# ConPTY test driver for CPython 3.12 on Windows x64. Not shipped.
+pywinpty==3.0.2 --hash=sha256:99fdd9b455f0ad6419aba6731a7a0d2f88ced83c3c94a80ff9533d95fa8d8a9e

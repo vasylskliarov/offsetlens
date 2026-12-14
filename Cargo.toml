@@ -1,6 +1,6 @@
 [package]
 name = "offsetlens"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Find which partitions drive Kafka consumer lag in a read-only terminal view"
 license = "Apache-2.0"

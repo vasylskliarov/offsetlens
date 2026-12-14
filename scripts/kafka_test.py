@@ -3,7 +3,8 @@
 import hashlib
 import os
 from pathlib import Path
-import select
+import queue
+import threading
 import socket
 import subprocess as sp
 import sys
@@ -64,7 +65,7 @@ advertised.listeners=PLAINTEXT://{broker}
 controller.listener.names=CONTROLLER
 listener.security.protocol.map=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
 inter.broker.listener.name=PLAINTEXT
-log.dirs={work}/logs
+log.dirs={work.as_posix()}/logs
 offsets.topic.replication.factor=1
 offsets.topic.num.partitions=1
 auto.create.topics.enable=false
@@ -72,12 +73,18 @@ authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer
 allow.everyone.if.no.acl.found=true
 """)
 
+    classpath = os.pathsep.join([str(work), str(home / "libs" / "*")])
+    # The .bat wrappers expand the entire classpath and can exceed the cmd.exe limit.
+    classes = {"storage": "kafka.tools.StorageTool", "acls": "kafka.admin.AclCommand",
+               "consumer-groups": "org.apache.kafka.tools.consumer.group.ConsumerGroupCommand"}
+    java = ["java", "-cp", classpath, "-Dfile.encoding=UTF-8"]
+
     def tool(name, *args):
-        return sp.check_output([home / "bin" / f"kafka-{name}.sh", *args],
-                               text=True, timeout=60).strip()
+        cmd = [*java, classes[name]] if os.name == "nt" else [home / "bin" / f"kafka-{name}.sh"]
+        return sp.check_output([*cmd, *args],
+                               encoding="utf-8", timeout=60).strip()
 
     tool("storage", "format", "-t", tool("storage", "random-uuid"), "-c", config)
-    classpath = f"{work}:{home}/libs/*"
     sp.run(["javac", "-cp", classpath, "-d", work,
             Path(__file__).with_name("Incident.java")], check=True)
     live = [BINARY, "live", "--brokers", broker, "--text", "--group"]
@@ -89,26 +96,35 @@ allow.everyone.if.no.acl.found=true
 
     def observe(count=1):
         return sp.check_output([*live, GROUP, "--samples", str(count), "--interval-ms", "150"],
-                               text=True, timeout=15)
+                               encoding="utf-8", timeout=15)
 
     def failure(group, expected):
-        p = sp.run([*live, group, "--timeout-ms", "1500"], capture_output=True, text=True, timeout=5)
+        p = sp.run([*live, group, "--timeout-ms", "4000"], capture_output=True, encoding="utf-8", timeout=8)
         assert p.returncode == 1 and expected in p.stderr, (p.returncode, p.stderr)
         print("Expected failure:", p.stderr.strip())
 
     def incident(fixture):
+        events = queue.Queue()
+
+        def read_events():
+            for line in fixture.stdout:
+                events.put(line.decode("ascii").strip())
+            events.put(None)
+
+        # Windows select() can only wait on sockets, not subprocess pipes.
+        threading.Thread(target=read_events, daemon=True).start()
+
         def checkpoint(name):
-            if not select.select([fixture.stdout], [], [], 60)[0]:
-                raise RuntimeError("Timed out waiting for " + name)
-            assert fixture.stdout.readline().strip() == name, name
+            result = events.get(timeout=60)
+            assert result == name, (name, result)
 
         def advance():
-            fixture.stdin.write("\n")
+            fixture.stdin.write(b"\n")
             fixture.stdin.flush()
 
         def transition(state):
             with sp.Popen([*live, GROUP, "--samples", "3", "--interval-ms", "1100"],
-                          text=True, stdout=sp.PIPE) as monitor:
+                          encoding="utf-8", stdout=sp.PIPE) as monitor:
                 assert "OffsetLens" in monitor.stdout.readline()
                 advance()
                 checkpoint(state)
@@ -145,23 +161,25 @@ allow.everyone.if.no.acl.found=true
 
     log = work / "server.log"
     with log.open("w") as out:
-        server = sp.Popen([home / "bin/kafka-server-start.sh", config], stdout=out, stderr=sp.STDOUT)
+        log_config = (home / "config/log4j.properties").as_uri()
+        server = sp.Popen([*java, "-Xmx512m", "-Dlog4j.configuration=" + log_config,
+                           "-Dkafka.logs.dir=" + str(work / "diagnostics"), "kafka.Kafka", config],
+                          stdout=out, stderr=sp.STDOUT)
         try:
             for _ in range(240):
                 if server.poll() is not None:
                     raise RuntimeError("Kafka stopped")
-                if "Kafka Server started" in log.read_text():
+                if "Kafka Server started" in log.read_text(encoding="utf-8", errors="replace"):
                     break
                 time.sleep(0.25)
             else:
                 raise RuntimeError("Kafka startup timeout")
-            fixture = sp.Popen(["java", "-cp", classpath, "Incident", str(port)],
-                               stdin=sp.PIPE, stdout=sp.PIPE, text=True)
+            fixture = sp.Popen([*java, "Incident", str(port)], stdin=sp.PIPE, stdout=sp.PIPE)
             try:
                 incident(fixture)
                 # Lose the broker after a successful read. No old rate should survive.
                 with sp.Popen([*live, GROUP, "--samples", "20", "--interval-ms", "500"],
-                              stdout=sp.PIPE, stderr=sp.PIPE, text=True) as watcher:
+                              stdout=sp.PIPE, stderr=sp.PIPE, encoding="utf-8") as watcher:
                     assert "OffsetLens" in watcher.stdout.readline()
                     stop(server)
                     output, error = watcher.communicate(timeout=15)
@@ -172,7 +190,7 @@ allow.everyone.if.no.acl.found=true
             finally:
                 stop(fixture)
         except Exception:
-            print(log.read_text()[-2400:])
+            print(log.read_text(encoding="utf-8", errors="replace")[-2400:])
             raise
         finally:
             stop(server)

@@ -30,7 +30,10 @@ fn help_and_version_are_available_offline() {
             .unwrap()
             .contains("--timeout-ms"));
     }
-    assert_eq!(run(&["--version"]).stdout, b"offsetlens 0.1.0\n");
+    assert_eq!(
+        run(&["--version"]).stdout,
+        concat!("offsetlens ", env!("CARGO_PKG_VERSION"), "\n").as_bytes()
+    );
 }
 
 #[test]
