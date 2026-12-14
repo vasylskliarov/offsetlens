@@ -41,8 +41,12 @@ with tempfile.TemporaryDirectory() as tmp:
     third_party.write_text("\n\n".join(notices) + "\n")
     rust = Path(read("rustc", "--print", "sysroot")) / "share/doc/rust/COPYRIGHT-library.html"
     with tarfile.open(archive, "w:gz") as tar:
-        for file in [binary, Path("LICENSE"), Path("README.md"), third_party, rust]:
-            info = tar.gettarinfo(str(file), arcname=f"{name}/{file.name}")
+        files = [binary, Path("LICENSE"), third_party, rust, Path("README.md"), Path("CONTRIBUTING.md"),
+                 Path("SECURITY.md"), Path("CHANGELOG.md"), Path("docs/architecture.md"),
+                 Path("docs/reproduce.md"), Path("docs/demo.gif"), Path("docs/demo.cast")]
+        for file in files:
+            relative = file if file.parent == Path("docs") else file.name
+            info = tar.gettarinfo(str(file), arcname=f"{name}/{relative}")
             info.uid = info.gid = info.mtime = 0
             info.uname = info.gname = ""
             info.mode = 0o755 if file == binary else 0o644
