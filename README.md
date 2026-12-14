@@ -1,18 +1,22 @@
-# OffsetLens
+# OffsetLens — Kafka consumer lag monitor
 
-Find which partitions are driving Kafka consumer lag. In the 23-second demo, the group falls behind by 320 offsets/s. All of that growth comes from `orders/7`. Its commit offset stays flat while its log end advances, then commits catch up.
+**Is one partition falling behind or is lag growing across the whole consumer group?** OffsetLens is a read-only Rust CLI and terminal UI (TUI) for Apache Kafka. It ranks partitions by how fast their lag is growing.
 
-[Download v0.1.1](https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.1) and run `.\offsetlens.exe demo` in PowerShell or `./offsetlens demo` on macOS and Linux. The replay works offline without Rust, Docker, a Kafka broker or a login.
+In this 23-second replay, the committed offset on `orders/7` stops moving while the log end advances by **320 offsets/s**. That one partition accounts for **100% of the group's lag growth**. Watch it catch up when commits resume.
 
-![Terminal replay showing orders/7 rising to the top of the table and draining](docs/demo.gif)
+[Try it in 60 seconds](#try-it-in-60-seconds) · [Read the numbers](#how-to-read-kafka-consumer-lag-by-partition) · [Connect to Kafka](#connect-to-kafka) · [Download v0.1.1](https://github.com/vasylskliarov/offsetlens/releases/tag/v0.1.1)
+
+![OffsetLens terminal replay showing lag growing on orders/7 while seven other partitions hold steady, then draining](docs/demo.gif)
 
 ## Try it in 60 seconds
 
-In the release's **Assets** section, save the matching archive and `SHA256SUMS` to Downloads. Keep the original filenames. Stop if the checksum fails.
+The demo runs offline without Rust, Docker, a Kafka broker or a login. Pick your platform and save both the archive and [SHA256SUMS](https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/SHA256SUMS) to Downloads. Keep the original filenames. Stop if the checksum fails.
+
+[Windows x64](#windows-x64--powershell) · [macOS on Apple silicon](#macos-on-apple-silicon--darwin-arm64) · [Linux x86_64](#ubuntu-2404--linux-x86_64) · [Demo controls](#demo-controls)
 
 ### Windows x64 · PowerShell
 
-Open Windows Terminal with a PowerShell tab. Run `[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture` and look for `X64`. Download **offsetlens-v0.1.1-x86_64-pc-windows-msvc.zip**. The executable runs natively, without WSL or a Rust installation.
+Open Windows Terminal with a PowerShell tab. Run `[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture` and look for `X64`. Download [offsetlens-v0.1.1-x86_64-pc-windows-msvc.zip](https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/offsetlens-v0.1.1-x86_64-pc-windows-msvc.zip). The executable runs natively, without WSL or a Rust installation.
 
 ```powershell
 Set-Location "$HOME\Downloads"
@@ -28,7 +32,7 @@ Press **q** to quit. Run `.\offsetlens.exe demo --text` to print the incident wi
 
 ### macOS on Apple silicon · Darwin arm64
 
-Open Terminal with Spotlight. Check `uname -sm` for `Darwin arm64`. Download **offsetlens-v0.1.1-aarch64-apple-darwin.tar.gz**. This build is not notarized. If macOS blocks it, see [Troubleshooting](#troubleshooting).
+Open Terminal with Spotlight. Check `uname -sm` for `Darwin arm64`. Download [offsetlens-v0.1.1-aarch64-apple-darwin.tar.gz](https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/offsetlens-v0.1.1-aarch64-apple-darwin.tar.gz). This build is not notarized. If macOS blocks it, see [Troubleshooting](#troubleshooting).
 
 ```sh
 cd ~/Downloads
@@ -40,7 +44,7 @@ cd offsetlens-v0.1.1-aarch64-apple-darwin
 
 ### Ubuntu 24.04 · Linux x86_64
 
-Open Terminal with Ctrl+Alt+T. Check `uname -sm` for `Linux x86_64`. Download **offsetlens-v0.1.1-x86_64-unknown-linux-gnu.tar.gz**.
+Open Terminal with Ctrl+Alt+T. Check `uname -sm` for `Linux x86_64`. Download [offsetlens-v0.1.1-x86_64-unknown-linux-gnu.tar.gz](https://github.com/vasylskliarov/offsetlens/releases/download/v0.1.1/offsetlens-v0.1.1-x86_64-unknown-linux-gnu.tar.gz).
 
 ```sh
 cd ~/Downloads
@@ -50,7 +54,9 @@ cd offsetlens-v0.1.1-x86_64-unknown-linux-gnu
 ./offsetlens demo
 ```
 
-Watch the group total and the `*` beside the fastest-growing partition. The selected row (`>`) starts on `orders/7` and follows it through each sort. At **t=40s** the group has 8,000 offsets of lag. Of those, 6,600 are on partition 7. The **100%** share describes the latest increase. The bottom chart tracks the selection. Each replay step represents ten seconds of sampled time.
+### Demo controls
+
+Look for the `*` beside the fastest-growing partition. The selected row (`>`) starts on `orders/7` and follows it through each sort. The bottom chart tracks the selection. Each replay step represents ten seconds of sampled time.
 
 | Key | Action |
 | --- | --- |
@@ -61,6 +67,23 @@ Watch the group total and the `*` beside the fastest-growing partition. The sele
 | q, Esc or Ctrl+C | Quit |
 
 For a plain report, run `./offsetlens demo --text`. It prints baseline, buildup, recovery and final snapshots. Redirecting input or output automatically selects text mode. Run `./offsetlens --help` for all options.
+
+## How to read Kafka consumer lag by partition
+
+Press **Space** and step to **t=40s**. The group has 8,000 offsets of lag, including 6,600 on `orders/7`. Why does that row show **100%**? The other seven partitions each have 200 offsets of lag, but none of them fell further behind during the last interval.
+
+| Replay time | Lag on `orders/7` | End/s | Commit/s | Δlag/s | What changed |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 40s | 6,600 | 320 | 0 | +320 | The committed offset stayed flat |
+| 90s | 16,900 | 320 | 570 | −250 | Commits are catching up |
+
+At 90s the backlog is larger, yet it is shrinking. Check **Lag** for the size of the backlog and **Δlag/s** for its direction.
+
+### Can a partition fall behind while group lag drops?
+
+Yes. Suppose three partitions change by +200, +50 and −500 offsets/s. The group is catching up by 250 offsets/s, but two partitions are falling behind. The first contributes **80%** of the growth (`200 / (200 + 50)`). The **Share** column counts only positive changes so the draining partition cannot hide the other two.
+
+To check the numbers against Kafka's own CLI, [reproduce a stalled partition on a local broker](docs/reproduce.md). The test pauses writes and compares each partition's committed offset, log end and lag with `kafka-consumer-groups.sh --describe`.
 
 ## Connect to Kafka
 
@@ -148,5 +171,7 @@ Press **q** to leave the demo before running tests. Cargo downloads the locked d
 | Stale values | Check the on-screen error and broker connectivity. Wait for a fresh baseline and one more sample before interpreting rates. |
 
 ## Project
+
+If OffsetLens helped you find a lag spike, consider starring the repository. To suggest an improvement, [describe your use case](https://github.com/vasylskliarov/offsetlens/issues/new/choose) with synthetic data.
 
 [Architecture and limits](docs/architecture.md) · [Reproduce the incident](docs/reproduce.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Apache-2.0](LICENSE)
