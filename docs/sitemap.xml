@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://vasylskliarov.github.io/offsetlens/</loc></url>
-  <url><loc>https://vasylskliarov.github.io/offsetlens/kafka-consumer-lag-by-partition/</loc></url>
-  <url><loc>https://vasylskliarov.github.io/offsetlens/kafka-consumer-groups-describe/</loc></url>
+  <url><loc>https://skliarov.dev/offsetlens/</loc></url>
+  <url><loc>https://skliarov.dev/offsetlens/kafka-consumer-lag-by-partition/</loc></url>
+  <url><loc>https://skliarov.dev/offsetlens/kafka-consumer-groups-describe/</loc></url>
 </urlset>
